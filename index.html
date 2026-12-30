@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Yemek Siparişi &amp; Dükkan Yönetim Platformu</title>
+  <meta name="description" content="Kara tahta menüsünden seçin, online sipariş verin ve siparişinizin durumunu anlık takip edin." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Üst Menü & Sekme Çubuğu -->
+  <header class="bg-slate-900 text-white shadow-lg sm:sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo & Başlık -->
+      <div class="flex items-center gap-3">
+        <div class="bg-amber-500 text-slate-950 p-2 rounded-xl font-extrabold text-xl leading-none shadow-sm">🍽️</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Online Yemek & Dükkan Platformu</h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Kara Tahta Menü • Online Sipariş & Anlık Takip</p>
+        </div>
+      </div>
+
+      <!-- İki Ana Sekme -->
+      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 order-3 sm:order-2 w-full sm:w-auto justify-center">
+        <button
+          type="button"
+          id="tab-customer"
+          onclick="switchTab('customer')"
+          class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-sm cursor-pointer relative"
+        >
+          <span>🛒</span>
+          <span>Müşteri Sipariş Ekranı</span>
+          <span id="customer-alert-dot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
+        </button>
+        <button
+          type="button"
+          id="tab-kitchen"
+          onclick="switchTab('kitchen')"
+          class="flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-slate-300 hover:text-white cursor-pointer relative"
+        >
+          <span>👨‍🍳</span>
+          <span>Dükkan / Mutfak Paneli</span>
+          <span id="kitchen-pending-badge" class="hidden ml-1 px-1.5 py-0.5 text-[10px] font-extrabold bg-rose-500 text-white rounded-full">0</span>
+        </button>
+      </div>
+
+      <!-- Sağ Araçlar -->
+      <div class="flex items-center gap-2 order-2 sm:order-3">
+        <button
+          type="button"
+          id="sound-btn"
+          aria-label="Sesi kapat"
+          onclick="toggleSound()"
+          class="whitespace-nowrap px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition cursor-pointer"
+        >
+          🔊<span class="hidden sm:inline"> Ses Açık</span>
+        </button>
+        <button
+          type="button"
+          id="menu-edit-btn"
+          onclick="openMenuModal()"
+          aria-label="Menü ve fiyatları düzenle"
+          class="hidden px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium rounded-lg border border-slate-700 transition items-center gap-1.5 cursor-pointer"
+        >
+          <span>📋</span>
+          <span class="hidden sm:inline">Menü & Fiyatlar</span>
+        </button>
+        <button
+          type="button"
+          id="logout-btn"
+          onclick="logoutShop()"
+          class="hidden px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition cursor-pointer"
+        >
+          Çıkış
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Canlı Bildirim Bannerı -->
+  <div id="live-banner" role="status" class="hidden bg-emerald-600 text-white px-4 py-3 shadow-md sticky top-0 z-40 lg:top-[70px] lg:z-20">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-sm font-semibold">
+        <span id="live-banner-icon" class="text-lg">🎉</span>
+        <span id="live-banner-text">Bildirim</span>
+      </div>
+      <button type="button" onclick="hideBanner()" aria-label="Bildirimi kapat" class="text-white/80 hover:text-white font-bold text-lg px-2 cursor-pointer">&times;</button>
+    </div>
+  </div>
+
+  <!-- ANA İÇERİK -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================== -->
+    <!-- 1. MÜŞTERİ SİPARİŞ EKRANI                  -->
+    <!-- ========================================== -->
+    <section id="view-customer" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- SOL KOLON: İsim Girişi, Arama, Kategori & Menü Kartları -->
+        <div class="lg:col-span-8 space-y-4">
+
+          <!-- Belirgin İsim Giriş Alanı -->
+          <div class="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-xl font-extrabold shadow-sm">👤</div>
+              <div>
+                <label for="customer-name" class="block text-sm font-bold leading-tight">Adınız / Sipariş Veren İsim *</label>
+                <p class="text-xs text-slate-300">İsminizi yazarak sipariş verin ve anlık takip edin</p>
+              </div>
+            </div>
+            <div class="flex-1">
+              <input
+                type="text"
+                id="customer-name"
+                maxlength="60"
+                autocomplete="name"
+                onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('menu-search').focus();}"
+                placeholder="Örn: Ahmet, Ayşe, Mehmet..."
+                class="w-full px-3.5 py-2.5 text-sm font-semibold text-slate-900 bg-white rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400 transition"
+              />
+            </div>
+          </div>
+
+          <!-- Arama -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <span class="absolute left-3.5 top-2.5 text-slate-400">🔍</span>
+                <input
+                  type="text"
+                  id="menu-search"
+                  aria-label="Menüde ürün ara"
+                  oninput="renderCustomerMenu()"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();}"
+                  placeholder="Ürün ara... (Örn: Çorba, Döner, Tost, Kokoreç)"
+                  class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                />
+              </div>
+            </div>
+
+            <!-- Kategori Filtreleri -->
+            <div id="category-filters" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Menü Ürün Kartları -->
+          <div id="customer-menu-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 gap-2"></div>
+
+        </div>
+
+        <!-- SAĞ KOLON: Sepet & Siparişlerim (İsme Göre Takip) -->
+        <div class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+
+          <!-- Sepet Kartı -->
+          <div id="cart-card" class="scroll-mt-4 sm:scroll-mt-32 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-indigo-950 text-white px-4 py-3.5 flex items-center justify-between">
+              <h2 class="font-bold text-sm flex items-center gap-2">
+                <span>🛍️</span>
+                <span>Sepet Özeti</span>
+              </h2>
+              <span id="cart-count-badge" class="text-xs bg-indigo-800 text-indigo-100 px-2.5 py-0.5 rounded-full font-semibold">0 ürün</span>
+            </div>
+
+            <div class="p-4 space-y-3.5">
+              <!-- Sipariş Notu -->
+              <div>
+                <label for="customer-note" class="block text-xs font-semibold text-slate-600 mb-1">Sipariş Notu (İsteğe bağlı)</label>
+                <input
+                  type="text"
+                  id="customer-note"
+                  maxlength="300"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault(); submitOrder();}"
+                  placeholder="Örn: Acısız, soğan olmasın..."
+                  class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                />
+              </div>
+
+              <!-- Sepet Ürünleri -->
+              <div id="cart-items-list" class="max-h-60 overflow-y-auto divide-y divide-slate-100 border-y border-slate-100 py-1"></div>
+
+              <!-- Toplam & Gönder -->
+              <div class="pt-1 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-medium text-slate-600">Toplam Tutar:</span>
+                  <span id="cart-total-amount" class="text-xl font-extrabold text-emerald-600">0 ₺</span>
+                </div>
+                <button
+                  type="button"
+                  id="submit-order-btn"
+                  onclick="submitOrder()"
+                  class="disabled:opacity-60 disabled:cursor-wait w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>🚀</span>
+                  <span>Siparişi Gönder</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Siparişlerim (yalnızca bu cihazdan verilenler) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between">
+              <h2 class="font-bold text-sm flex items-center gap-2">
+                <span>📡</span>
+                <span>Siparişlerim</span>
+              </h2>
+              <span id="customer-orders-badge" class="text-xs bg-slate-700 text-slate-200 px-2 py-0.5 rounded-full">0 sipariş</span>
+            </div>
+            <div id="customer-orders-list" class="p-3.5 max-h-96 overflow-y-auto space-y-3"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. DÜKKAN / MUTFAK PANELİ                  -->
+    <!-- ========================================== -->
+    <section id="view-login" class="hidden">
+      <form id="login-form" class="max-w-sm mx-auto mt-6 sm:mt-14 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-900 text-white px-5 py-4">
+          <h2 class="font-bold text-base">Dükkan Girişi</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Siparişleri yönetmek ve fiyatları düzenlemek için şifreyi girin.</p>
+        </div>
+        <div class="p-5 space-y-3">
+          <label for="shop-password" class="block text-xs font-semibold text-slate-600">Dükkan şifresi</label>
+          <input type="password" id="shop-password" autocomplete="current-password" required
+            class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+          <p id="login-error" role="alert" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg"></p>
+          <button type="submit" id="login-btn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-sm rounded-xl transition cursor-pointer">Giriş Yap</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="view-kitchen" class="hidden space-y-6">
+      <p id="kitchen-offline" role="alert" class="hidden text-sm font-semibold text-rose-800 bg-rose-50 border border-rose-200 px-4 py-3 rounded-xl">Bağlantı koptu. Yeni siparişler gelmiyor olabilir; otomatik olarak tekrar deneniyor.</p>
+      <p id="kitchen-truncated" class="hidden text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 px-4 py-3 rounded-xl">Yalnızca en yeni 1000 sipariş gösteriliyor ve toplamlara dahil ediliyor. Biten siparişleri silerek listeyi azaltabilirsiniz.</p>
+
+      <!-- Canlı KPI Kartları -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm">
+          <div class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Bekleyen Sipariş</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="kpi-pending" class="text-3xl font-extrabold text-amber-600">0</span>
+            <span class="text-xs text-slate-400">onay bekliyor</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm">
+          <div class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Hazırlanan</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="kpi-approved" class="text-3xl font-extrabold text-indigo-600">0</span>
+            <span class="text-xs text-slate-400">mutfakta</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+          <div class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Hazır / Teslim</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="kpi-ready" class="text-3xl font-extrabold text-emerald-600">0</span>
+            <span class="text-xs text-slate-400">tamamlandı</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Toplam Tutar</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0 ₺</span>
+            <span class="text-xs text-slate-400">aktif + hazır</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dükkan Çalışma Alanı -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- SOL KOLON: İsme Göre Gruplanmış Siparişler -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" id="kfilter-all" onclick="setKitchenFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">Tümü</button>
+              <button type="button" id="kfilter-pending" onclick="setKitchenFilter('pending')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-700 cursor-pointer">⏳ Bekleyen</button>
+              <button type="button" id="kfilter-approved" onclick="setKitchenFilter('approved')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer">🔥 Hazırlanan</button>
+              <button type="button" id="kfilter-ready" onclick="setKitchenFilter('ready')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">✅ Hazır</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyPersonListOnly()" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition cursor-pointer">📋 Kişi Listesini Kopyala</button>
+              <button type="button" onclick="clearAllOrders()" class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition cursor-pointer">Tümünü Sil</button>
+            </div>
+          </div>
+
+          <div id="kitchen-orders-list" class="space-y-4"></div>
+        </div>
+
+        <!-- SAĞ KOLON: Toplu Mutfak Özeti -->
+        <div class="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between">
+              <h2 class="font-bold text-sm flex items-center gap-2">
+                <span>🧾</span>
+                <span>Toplu Mutfak Özeti</span>
+              </h2>
+              <span id="kitchen-agg-badge" class="text-xs bg-slate-700 text-slate-200 px-2 py-0.5 rounded-full">0 çeşit</span>
+            </div>
+            <p class="px-4 py-2 bg-slate-50 text-xs text-slate-500 border-b border-slate-100">
+              Onay bekleyen ve hazırlanan ürünlerin toplam adetleri:
+            </p>
+            <div id="kitchen-agg-list" class="p-4 max-h-96 overflow-y-auto divide-y divide-slate-100"></div>
+            <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex items-center justify-between text-sm">
+              <span class="font-semibold text-slate-700">Toplam Adet:</span>
+              <span id="kitchen-agg-qty" class="font-extrabold text-indigo-700">0 adet</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Kopyalama Önizleme Modalı -->
+  <div id="copy-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 bg-indigo-950 text-white flex items-center justify-between">
+        <h3 class="text-sm font-bold">📋 Kişi Listesini Kopyala</h3>
+        <button type="button" onclick="closeCopyModal()" aria-label="Kapat" class="text-slate-300 hover:text-white text-xl font-bold px-1 cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p id="copy-modal-hint" class="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg font-medium">
+          ✅ Kişi listesi panoya kopyalandı!
+        </p>
+        <textarea id="copy-modal-textarea" aria-label="Kişi listesi" rows="9" readonly class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800"></textarea>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="manualCopyTextarea()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg cursor-pointer">Tekrar Kopyala</button>
+        <button type="button" onclick="closeCopyModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg cursor-pointer">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menü & Fiyatlar Modalı -->
+  <div id="menu-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Menü & Fiyatlar</h3>
+          <p class="text-xs text-slate-400">Fiyatları düzenleyin, yeni ürün ekleyin veya menüyü sıfırlayın.</p>
+        </div>
+        <button type="button" onclick="closeMenuModal()" aria-label="Kapat" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Yeni Ürün Ekleme (Formsuz) -->
+      <div class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <input
+          type="text"
+          id="new-menu-name"
+          maxlength="80"
+          aria-label="Yeni ürün adı"
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); addMenuItem();}"
+          placeholder="Yeni ürün adı (Örn: Ayran)"
+          class="sm:col-span-5 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <select id="new-menu-cat" aria-label="Kategori" class="sm:col-span-4 px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        <div class="sm:col-span-3 flex gap-1.5">
+          <input
+            type="number"
+            id="new-menu-price"
+            aria-label="Fiyat (₺)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault(); addMenuItem();}"
+            placeholder="Fiyat ₺"
+            min="1"
+            class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <button type="button" onclick="addMenuItem()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg whitespace-nowrap cursor-pointer">Ekle</button>
+        </div>
+      </div>
+
+      <div id="menu-editor-list" class="p-4 overflow-y-auto flex-1 space-y-2"></div>
+
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+        <button type="button" onclick="resetMenu()" class="text-xs text-slate-500 hover:text-rose-600 underline cursor-pointer">Varsayılan 32 Ürüne Sıfırla</button>
+        <button type="button" onclick="closeMenuModal()" class="px-5 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 cursor-pointer">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Bildirimi -->
+  <div id="toast" role="status" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-sm font-medium transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-2 pointer-events-none">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">İşlem tamamlandı</span>
+  </div>
+
+  <!-- Mobil sepet çubuğu -->
+  <button type="button" id="mobile-cart-bar" onclick="goToCart()" class="hidden lg:hidden fixed bottom-4 inset-x-4 z-20 px-4 py-3 bg-emerald-600 text-white rounded-2xl shadow-xl items-center justify-between text-sm font-bold cursor-pointer">
+    <span id="mobile-cart-text"></span>
+    <span>Sepete Git ↓</span>
+  </button>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
